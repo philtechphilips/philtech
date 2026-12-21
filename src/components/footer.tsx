@@ -55,6 +55,7 @@ export function Footer() {
                       <li key={link.label}>
                         <a
                           href={link.href}
+                          {...(link.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                           className="group flex w-fit items-center gap-1.5 text-[15px] leading-[18px] text-white/78 transition-colors duration-300 hover:text-white"
                         >
                           {link.label}

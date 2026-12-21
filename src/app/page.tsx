@@ -1,4 +1,5 @@
 import { About } from "@/components/about";
+import { ContactFab } from "@/components/contact-fab";
 import { ContactSection } from "@/components/contact-section";
 import { Footer } from "@/components/footer";
 import { Hero } from "@/components/hero";
@@ -26,6 +27,7 @@ export default function Home() {
         <ContactSection />
       </main>
       <Footer />
+      <ContactFab />
     </>
   );
 }

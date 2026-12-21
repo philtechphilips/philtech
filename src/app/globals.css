@@ -139,6 +139,19 @@
     transform: none;
   }
 
+  /* Floating contact buttons rise in a beat after the nav. */
+  .enter-up {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 0.8s var(--ease-expo) 0.9s,
+      transform 0.8s var(--ease-expo) 0.9s;
+  }
+  html[data-ready] .enter-up {
+    opacity: 1;
+    transform: none;
+  }
+
   /* Loader is skipped (hidden before first paint) on repeat visits. */
   html[data-loaded] .pt-loader {
     display: none;
@@ -243,7 +256,8 @@
   }
   .line-mask > span,
   .fade-up,
-  .nav-enter {
+  .nav-enter,
+  .enter-up {
     transform: none !important;
     opacity: 1 !important;
     transition: none !important;

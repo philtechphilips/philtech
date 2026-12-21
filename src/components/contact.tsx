@@ -1,10 +1,12 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
-import { sendEnquiry, type ContactField, type ContactState } from "@/app/actions";
-import { BUDGETS, SERVICE_OPTIONS, type Currency } from "@/lib/content";
+import { sendEnquiry, type ContactState } from "@/app/actions";
+import { BUDGETS, CONTACT_CHANNEL, CUSTOM_BUDGET, SERVICE_OPTIONS, whatsappLink, type Currency } from "@/lib/content";
+import { CUSTOM_BUDGET_MAX, FIELD_INPUTS, readEnquiry, whatsappEnquiry, type ContactErrors } from "@/lib/enquiry";
 import { cn } from "@/lib/cn";
-import { ActionButton } from "./ui/button";
+import { ActionButton, Button } from "./ui/button";
+import { WhatsApp } from "./ui/icons";
 import { Mark } from "./ui/logo";
 
 /* ── Pieces ──────────────────────────────────────────────────────────────── */
@@ -109,15 +111,64 @@ function CurrencySwitch({ value, onChange }: { value: Currency; onChange: (c: Cu
   );
 }
 
-function SentDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+
+function CustomBudget({ currency, error }: { currency: Currency; error?: string }) {
+  const errorId = "budget-error";
+  return (
+    <div className="mt-6">
+      <label
+        className={cn(
+          "flex h-14 items-center gap-2 border-b text-[17px] leading-[20.4px] transition-colors duration-[450ms] focus-within:border-white/90",
+          error ? "border-[#ff8a7a]/70" : "border-white/18",
+        )}
+      >
+        <span className="sr-only">Your budget in {currency}</span>
+        <span aria-hidden className="text-white/62">
+          {currency === "NGN" ? "₦" : "$"}
+        </span>
+        <input
+          name="budgetCustom"
+          autoFocus
+          maxLength={CUSTOM_BUDGET_MAX}
+          autoComplete="off"
+          placeholder={currency === "NGN" ? "Your budget, e.g. 750k" : "Your budget, e.g. 800"}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/40"
+        />
+      </label>
+      {error && (
+        <span id={errorId} className="mt-2 block text-[13px] text-[#ff8a7a]">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+type Handoff = { href: string; opened: boolean };
+
+function SentDialog({ open, onClose, whatsapp }: { open: boolean; onClose: () => void; whatsapp: Handoff | null }) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // Set here rather than with autoFocus: the server-rendered `autofocus`
+      // attribute would stay on "Close" whichever button should get focus.
+      dialog.querySelector<HTMLElement>("[data-autofocus=true]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  const title = !whatsapp ? "Message sent" : whatsapp.opened ? "Over to WhatsApp" : "One more step";
+  const body = !whatsapp
+    ? "Thanks for reaching out. We’ll read it properly and come back to you with next steps."
+    : whatsapp.opened
+      ? "WhatsApp has opened with your message filled in. Press send there and we’ll reply within one working day."
+      : "Your browser kept WhatsApp from opening. Open it below: your message is filled in, just press send.";
 
   return (
     <dialog
@@ -128,16 +179,21 @@ function SentDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
       className="m-auto w-[min(460px,calc(100vw-40px))] rounded-[20px] border border-white/10 bg-card p-0 text-white backdrop:bg-ink/70 backdrop:backdrop-blur-sm open:animate-[dialog-in_.5s_var(--ease-expo)]"
     >
       <div className="flex flex-col items-center gap-[18px] px-8 py-12 text-center sm:px-12">
-        <Mark className="h-10 w-[27px]" />
+        {whatsapp ? <WhatsApp className="size-10 text-lime" /> : <Mark className="h-10 w-[27px]" />}
         <h2 id="sent-title" className="text-[30px] leading-9 font-light tracking-[-0.01em]">
-          Message sent
+          {title}
         </h2>
-        <p className="max-w-[340px] text-[15px] leading-6 text-white/60">
-          Thanks for reaching out. We’ll read it properly and come back to you with next steps.
-        </p>
-        <ActionButton kind="outline" onClick={onClose} autoFocus>
-          Close
-        </ActionButton>
+        <p className="max-w-[340px] text-[15px] leading-6 text-pretty text-white/60">{body}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {whatsapp && (
+            <Button href={whatsapp.href} target="_blank" rel="noopener noreferrer" onClick={onClose} data-autofocus={!whatsapp.opened}>
+              Open WhatsApp
+            </Button>
+          )}
+          <ActionButton kind="outline" onClick={onClose} data-autofocus={!whatsapp || whatsapp.opened}>
+            Close
+          </ActionButton>
+        </div>
       </div>
     </dialog>
   );
@@ -146,17 +202,20 @@ function SentDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
 /* ── Form ────────────────────────────────────────────────────────────────── */
 
 const initial: ContactState = { status: "idle", sent: 0 };
+const toWhatsApp = CONTACT_CHANNEL === "whatsapp";
 
 export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(sendEnquiry, initial);
   const [services, setServices] = useState<string[]>([]);
   const [currency, setCurrency] = useState<Currency>("NGN");
-  const [budget, setBudget] = useState<number | null>(null);
+  const [budget, setBudget] = useState<number | "custom" | null>(null);
+  const [clientErrors, setClientErrors] = useState<ContactErrors | null>(null);
+  const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [handled, setHandled] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  // `sent` only increases on success: clear the chips and open the confirmation.
+  // Email: `sent` only increases on success, so clear the chips and confirm.
   const sent = state.sent ?? 0;
   if (sent !== handled) {
     setHandled(sent);
@@ -168,17 +227,40 @@ export function ContactForm() {
     if (sent > 0) formRef.current?.reset();
   }, [sent]);
 
-  // Submit through a transition so React doesn't reset the fields when
-  // validation fails: people shouldn't lose what they typed.
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    startTransition(() => action(data));
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const { details, errors, isBot } = readEnquiry(data);
+
+    const firstInvalid = FIELD_INPUTS.find(([field]) => errors[field]);
+    if (firstInvalid && !isBot) {
+      setClientErrors(errors);
+      (form.elements.namedItem(firstInvalid[1]) as HTMLElement | null)?.focus();
+      return;
+    }
+    setClientErrors(null);
+
+    if (!toWhatsApp) {
+      // Through a transition, so React doesn't reset the fields if the send fails.
+      startTransition(() => action(data));
+      return;
+    }
+    if (isBot) return;
+
+    // Open the chat in this click handler, or popup blockers step in. The
+    // form keeps its contents: nothing is sent until they press send there.
+    const href = whatsappLink(whatsappEnquiry(details));
+    const tab = window.open(href, "_blank");
+    if (tab) tab.opener = null;
+    setHandoff({ href, opened: !!tab });
+    setDialogOpen(true);
   };
 
-  const errors: Partial<Record<ContactField, string>> = state.status === "error" ? (state.errors ?? {}) : {};
+  const errors: ContactErrors = clientErrors ?? (state.status === "error" ? (state.errors ?? {}) : {});
   const toggleService = (s: string) =>
     setServices((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
+  const budgetValue = budget === null ? "" : budget === "custom" ? CUSTOM_BUDGET : BUDGETS[currency][budget];
 
   return (
     <>
@@ -227,9 +309,13 @@ export function ContactForm() {
                 {label}
               </Chip>
             ))}
+            <Chip on={budget === "custom"} onClick={() => setBudget(budget === "custom" ? null : "custom")}>
+              {CUSTOM_BUDGET}
+            </Chip>
           </div>
+          {budget === "custom" && <CustomBudget currency={currency} error={errors.budget} />}
           <input type="hidden" name="currency" value={currency} />
-          <input type="hidden" name="budget" value={budget === null ? "" : BUDGETS[currency][budget]} />
+          <input type="hidden" name="budget" value={budgetValue} />
         </fieldset>
 
         <Field name="message" label="Tell us about your project" multiline error={errors.message} />
@@ -239,15 +325,22 @@ export function ContactForm() {
             role={state.formError ? "alert" : undefined}
             className={cn("text-[15px] leading-[18px]", state.formError ? "text-[#ff8a7a]" : "text-white/62")}
           >
-            {state.formError ?? "We reply to every message within one working day."}
+            {state.formError ??
+              (toWhatsApp
+                ? "Opens WhatsApp with your message ready to send."
+                : "We reply to every message within one working day.")}
           </p>
           <ActionButton type="submit" disabled={pending}>
-            {pending ? "Sending…" : "Send message"}
+            {pending ? "Sending…" : toWhatsApp ? "Send on WhatsApp" : "Send message"}
           </ActionButton>
         </div>
       </form>
 
-      <SentDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
+      <SentDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        whatsapp={toWhatsApp ? handoff : null}
+      />
     </>
   );
 }

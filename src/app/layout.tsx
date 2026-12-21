@@ -48,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: loaderScript }} />
         <noscript>
-          <style>{`.pt-loader{display:none}.line-mask>span,.fade-up,.nav-enter{transform:none!important;opacity:1!important}`}</style>
+          <style>{`.pt-loader{display:none}.line-mask>span,.fade-up,.nav-enter,.enter-up{transform:none!important;opacity:1!important}`}</style>
         </noscript>
       </head>
       <body className="bg-ink font-sans text-white">{children}</body>

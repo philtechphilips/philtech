@@ -6,9 +6,9 @@ import type { CSSProperties } from "react";
 // Every measurement is in Figma px at 1440 wide, scaled by --u = 100vw / 1440.
 
 const COLUMNS = [
-  { left: 0, anim: "wall-up", tiles: [["offerra", 440], ["autofill", 310], ["firacard", 380]] },
-  { left: 483, anim: "wall-down", tiles: [["vpspilot", 310], ["sukuu", 440], ["paxform", 380]] },
-  { left: 967, anim: "wall-up", tiles: [["paxform", 440], ["firacard", 310], ["offerra", 380]] },
+  { left: 0, anim: "wall-up", tiles: [["offerra.jpg", 440], ["synqdb.jpg", 310], ["firacard.jpg", 380]] },
+  { left: 483, anim: "wall-down", tiles: [["vpspilot.jpg", 310], ["sukuu.png", 440], ["reyts.jpg", 380]] },
+  { left: 967, anim: "wall-up", tiles: [["paxform.jpg", 440], ["aralya.jpg", 310], ["autofill.jpg", 380]] },
 ] as const;
 
 const u = (n: number) => `calc(var(--u) * ${n})`;
@@ -34,7 +34,7 @@ export function Wall() {
         >
           {col.tiles.map(([name, h], i) => (
             <div key={i} className="relative w-full shrink-0 opacity-70" style={{ height: u(h) }}>
-              <Image src={`/work/${name}.png`} alt="" fill sizes="33vw" className="object-cover" />
+              <Image src={`/work/${name}`} alt="" fill sizes="33vw" className="object-cover" />
             </div>
           ))}
         </div>
