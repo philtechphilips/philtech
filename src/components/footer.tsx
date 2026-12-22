@@ -1,4 +1,4 @@
-import { FOOTER_COLUMNS } from "@/lib/content";
+import { ADDRESS, FOOTER_COLUMNS } from "@/lib/content";
 import { FooterToggle } from "./footer-toggle";
 import { ArrowUp, ArrowUpRight } from "./ui/icons";
 import { Logo } from "./ui/logo";
@@ -44,6 +44,17 @@ export function Footer() {
                 Philtech Software Solutions is a business name registered with the Corporate Affairs Commission of
                 Nigeria (BN 10038574).
               </p>
+              <address className="mt-5 not-italic">
+                <a
+                  href={ADDRESS.mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-1.5 text-[15px] leading-[23.2px] text-white/78 transition-colors duration-300 hover:text-white"
+                >
+                  {ADDRESS.text}
+                  <ArrowUpRight className="size-3.5 shrink-0 text-lime opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                </a>
+              </address>
             </div>
 
             <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:w-[580px] lg:grid-cols-[200px_200px_1fr] lg:gap-0">

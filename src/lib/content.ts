@@ -106,6 +106,12 @@ export const CONTACT_CHANNEL: "whatsapp" | "email" = "whatsapp";
 /** Country code + number, digits only, as wa.me links need it. */
 export const WHATSAPP_NUMBER = "2347063623539";
 export const PHONE = { display: "+234 706 362 3539", href: "tel:+2347063623539" } as const;
+
+const ADDRESS_TEXT = "1, Olayiwola Olajide Street, Ikotun, Lagos, Nigeria";
+export const ADDRESS = {
+  text: ADDRESS_TEXT,
+  mapsHref: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADDRESS_TEXT)}`,
+} as const;
 /** Pre-filled text for the "Chat on WhatsApp" buttons. */
 export const WHATSAPP_GREETING = "Hi Philtech, I’d like to talk about a project.";
 
