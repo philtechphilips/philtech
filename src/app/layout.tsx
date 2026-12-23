@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Instrument_Serif, Manrope, Urbanist } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const urbanist = Urbanist({
@@ -52,6 +53,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </noscript>
       </head>
       <body className="bg-ink font-sans text-white">{children}</body>
+      {/* Sabilytics analytics. Left out of `next dev` so local visits aren't counted. */}
+      {process.env.NODE_ENV === "production" && (
+        <Script
+          async
+          src="https://www.sabilytics.com/script.js"
+          data-site="5gt53bc4fhyc"
+          data-domain="pelumiisola.tech"
+          strategy="afterInteractive"
+        />
+      )}
     </html>
   );
 }
